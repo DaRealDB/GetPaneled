@@ -22,6 +22,25 @@ Desktop and Postgres, applies migrations, launches the app and opens http://loca
 Requires Node 22+, Docker Desktop, and (for AI features) Claude Code signed in on this machine. pnpm is enabled
 automatically if missing.
 
+## Usage modes (Standard / AI-Enhanced)
+
+Every user picks a mode on first run and can switch in Settings. Projects and sessions are shared; each session, report and
+presentation records the mode it ran in.
+
+- **Standard Mode (no API key, nothing sent anywhere):** section-heading draft profile (`src/lib/standard/draft-profile.ts`),
+  a versioned question bank (`bank.ts`, 90 questions × 14 topics × 6 research types), a deterministic seeded engine
+  (`engine.ts`: role-based panelists, independent difficulty and strictness, follow-up probes for unticked checklist
+  items, “I don't know” → explanation + one retry, skip), self-assessment and same-computer reviewer scoring (`score.ts`),
+  and a practice report that never mixes with AI scores.
+- **AI-Enhanced Mode (bring your own Anthropic key, or Claude Code):** the original AI pipeline. Content is sent only when
+  the user starts an AI action. `getAI({ mode, task })` in `src/lib/ai/provider.ts` is the only way to reach a provider:
+  it throws `StandardModeError` for any other mode and logs every request to `AIUsageEvent` (no content, no keys).
+- **Key storage (desktop):** `desktop/vault.mjs` encrypts the key with Electron `safeStorage` in the main process. The
+  server asks for it over the utility-process message port (`src/lib/ai/vault.ts`) and keeps it only in memory. Keys left
+  in plaintext by 0.1.0 are migrated on startup.
+
+Spec and audit: `GetPaneled_Dual_Mode_No_API_Key_and_BYOK_Implementation.md`, `docs/dual-mode-plan.md`.
+
 ## Desktop app (installer)
 
 The app also ships as a desktop app: one person per install, no login, its own bundled Postgres, and AI set up in

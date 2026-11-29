@@ -1,5 +1,5 @@
 // GetPaneled desktop shell: bundled Postgres + the Next.js server, shown in an app window.
-import { app, BrowserWindow, dialog, session, shell, utilityProcess } from "electron";
+import { app, BrowserWindow, dialog, safeStorage, session, shell, utilityProcess } from "electron";
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import EmbeddedPostgres from "embedded-postgres";
 import pg from "pg";
 import { migrate } from "./migrate.mjs";
+import { createVault, migrateLegacyKey } from "./vault.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Packaged: the Next.js standalone server is copied to resources/server. Dev (`npm start`): desktop/server.
@@ -66,7 +67,11 @@ async function startDatabase() {
   return url;
 }
 
+let vault = null;
+
 async function startServer(databaseUrl, token) {
+  vault = createVault(safeStorage, path.join(data, "api-key.bin"));
+  migrateLegacyKey(vault, path.join(data, "settings.json"), log);
   const port = await freePort();
   const uploads = path.join(data, "uploads");
   mkdirSync(uploads, { recursive: true });
@@ -87,6 +92,8 @@ async function startServer(databaseUrl, token) {
       GP_DATA_DIR: data,
     },
   });
+  // The server asks the main process for the API key; it's decrypted here and sent only over this private channel.
+  server.on("message", (msg) => { if (msg && msg.type === "vault") server.postMessage(vault.handle(msg)); });
   server.stdout?.on("data", (d) => log("[server]", String(d).trimEnd()));
   server.stderr?.on("data", (d) => log("[server:err]", String(d).trimEnd()));
   server.on("exit", (code) => {

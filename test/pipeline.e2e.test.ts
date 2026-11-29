@@ -25,7 +25,7 @@ it.runIf(process.env.RUN_AI_E2E === "1")("extracts, chunks and profiles a real P
     data: { projectId, originalName: "s.pdf", mimeType: "application/pdf", sizeBytes: pdf.length, storageKey },
   });
 
-  await processManuscript(m.id);
+  await processManuscript(m.id, { ai: { mode: "ai", userId: user.id } });
 
   const done = await db.manuscript.findUniqueOrThrow({ where: { id: m.id }, include: { profile: true, chunks: true } });
   expect(done.errorMessage).toBeNull();

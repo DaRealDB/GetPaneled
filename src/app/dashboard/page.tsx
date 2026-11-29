@@ -5,7 +5,7 @@ import { Badge, Icon, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { aiReady } from "@/lib/ai/settings";
-import { DESKTOP } from "@/lib/desktop";
+import { ModeForm } from "../mode-form";
 import { fmtDate } from "@/lib/format";
 import { journeyProgress, projectJourney } from "@/lib/journey";
 import { createProject } from "../projects/actions";
@@ -14,6 +14,7 @@ import { CreateProjectForm } from "../projects/forms";
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ archived?: string }> }) {
   const user = await requireUser();
   const showArchived = (await searchParams).archived === "1";
+  const ready = await aiReady();
   const projects = await db.researchProject.findMany({
     where: { ownerId: user.id, archivedAt: showArchived ? { not: null } : null },
     orderBy: { updatedAt: "desc" },
@@ -42,16 +43,24 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Link>
       </PageHeader>
 
-      {DESKTOP && !aiReady() && (
+      {user.mode === null && !showArchived && (
+        <section className="card mb-8 border-accent/40">
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-accent">Welcome</p>
+          <h2 className="font-display mt-1 text-2xl font-semibold">How would you like to practice?</h2>
+          <p className="mt-1 text-sm text-muted">You can switch any time in Settings. Your projects and sessions are kept either way.</p>
+          <div className="mt-5"><ModeForm current={null} aiAvailable={ready} /></div>
+        </section>
+      )}
+      {user.mode === "ai" && !ready && (
         <Link href="/settings#ai" className="card card-hover mb-6 flex flex-wrap items-center justify-between gap-3 border-amber-400/50 bg-amber-400/5">
           <span className="flex items-center gap-3">
             <Icon name="alert" className="h-5 w-5 text-amber-300" />
             <span>
-              <span className="block font-medium">Connect the AI first</span>
-              <span className="text-sm text-muted">Add an Anthropic API key so GetPaneled can read your manuscript. Takes a minute.</span>
+              <span className="block font-medium">AI-Enhanced Mode needs a connection</span>
+              <span className="text-sm text-muted">Add an Anthropic API key in Settings, or switch back to Standard Mode.</span>
             </span>
           </span>
-          <span className="btn">Set up AI <Icon name="arrow" className="h-4 w-4" /></span>
+          <span className="btn">Open Settings <Icon name="arrow" className="h-4 w-4" /></span>
         </Link>
       )}
       {!showArchived && (
@@ -78,7 +87,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 <ol className="mt-8 grid w-full max-w-xl gap-3 text-left sm:grid-cols-2">
                   {[
                     ["Create a project", "Give it your thesis title (the form on the right)."],
-                    ["Upload your manuscript", "PDF or Word. The AI reads it and summarizes your study."],
+                    ["Upload your manuscript", "PDF or Word. GetPaneled reads it and drafts your research profile."],
                     ["Check the summary", "Fix anything it got wrong, then confirm."],
                     ["Face the panel", "Answer questions, get feedback and a readiness report."],
                   ].map(([t, d], i) => (

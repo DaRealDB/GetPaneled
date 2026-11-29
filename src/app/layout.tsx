@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { getCurrentUser } from "@/lib/auth";
 import { DESKTOP } from "@/lib/desktop";
+import { aiIdentity } from "@/lib/ai/provider";
+import { effectiveMode } from "@/lib/mode";
 import { logout } from "./auth-actions";
 import "./globals.css";
 
@@ -30,6 +32,15 @@ function Logo() {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const user = await getCurrentUser();
+  const mode = user ? effectiveMode(user.mode) : null;
+  // Always visible, so nobody wonders whether content is going to an AI provider.
+  const modeBadge = user && (
+    <Link href="/settings#mode" title="Change mode in Settings"
+      className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs sm:inline-flex ${mode === "ai" ? "border-accent/40 bg-accent/10 text-accent-2" : "border-emerald-400/30 bg-emerald-400/5 text-emerald-300"}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${mode === "ai" ? "bg-accent-2" : "bg-emerald-300"}`} aria-hidden />
+      {mode === "ai" ? `AI-Enhanced · ${aiIdentity().label}` : "Standard Mode"}
+    </Link>
+  );
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} ${display.variable} antialiased`}>
@@ -39,11 +50,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <Link href={user ? "/dashboard" : "/"} aria-label="GetPaneled home"><Logo /></Link>
             {user && DESKTOP ? (
               <div className="flex items-center gap-1 text-sm">
+                {modeBadge}
                 <Link href="/dashboard" className="rounded-md px-3 py-1.5 text-muted hover:text-foreground">My research</Link>
                 <Link href="/settings" className="rounded-md px-3 py-1.5 text-muted hover:text-foreground">Settings</Link>
               </div>
             ) : user ? (
               <div className="flex items-center gap-3 text-sm">
+                {modeBadge}
                 <Link href="/dashboard" className="rounded-md px-2 py-1 text-muted hover:text-foreground">My research</Link>
                 <Link href="/settings" aria-label="Account settings" title={user.email}
                   className="hidden h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold uppercase text-accent-2 hover:ring-2 hover:ring-accent sm:flex">

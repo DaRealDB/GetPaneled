@@ -29,7 +29,9 @@ export default async function PresentationStudio({ params }: { params: Promise<{
   const chunkMap = new Map(chunks.map((c) => [c.ord, c]));
   const stale = !!p && isStale(p);
   const busy = !!p && isRunning(p.status) && !stale;
-  const a = p?.analysis as (PresentationAnalysis & { delivery: Delivery | null }) | null;
+  const raw = p?.analysis as ((PresentationAnalysis & { delivery: Delivery | null }) | { kind: "standard"; delivery: Delivery | null }) | null;
+  const standard = raw && "kind" in raw ? raw : null;
+  const a = raw && !("kind" in raw) ? raw : null;
   const slides = (p?.slides ?? []) as Slide[];
   const score = a ? presentationScore(a) : null;
 
@@ -61,6 +63,35 @@ export default async function PresentationStudio({ params }: { params: Promise<{
             <p className="mt-1 text-sm text-muted">{stale ? "The review was interrupted (for example, the server restarted)." : p.errorMessage}</p>
           </div>
           <form action={retryPresentation.bind(null, p.id)}><button className="btn-ghost text-sm">Try again</button></form>
+        </section>
+      )}
+
+      {p?.status === "READY" && standard && (
+        <section className="grid gap-4 lg:grid-cols-2">
+          <div className="card">
+            <p className="text-sm text-muted"><Badge tone="good">Standard Mode</Badge></p>
+            <h2 className="mt-3 font-medium">Structured checks</h2>
+            <ul className="mt-3 space-y-2 text-sm text-muted">
+              <li>{slides.length ? `${slides.length} slides read; ${slides.filter((x) => !x.text.trim()).length} have no text (images only).` : "No slides submitted."}</li>
+              <li>{p.transcript ? `Transcript: ${p.transcript.trim().split(/\s+/).length.toLocaleString()} words.` : "No transcript submitted."}</li>
+            </ul>
+            <p className="mt-4 text-xs text-muted">
+              Standard Mode measures delivery locally and doesn’t judge content. A section-by-section review and the slide-to-manuscript check are done by
+              the AI in AI-Enhanced Mode. Use the slide text below to compare against your manuscript yourself.
+            </p>
+          </div>
+          <div className="card">
+            <h2 className="font-medium">Delivery observations</h2>
+            {standard.delivery ? (
+              <ul className="mt-3 space-y-2 text-sm text-muted">
+                {standard.delivery.timing && <li>Your talk ran <span className="text-foreground">{standard.delivery.timing.actualMin} min</span>, {TIMING[standard.delivery.timing.status]} of {standard.delivery.timing.targetMin} min.</li>}
+                {standard.delivery.wpm && standard.delivery.pace && <li>About <span className="text-foreground">{standard.delivery.wpm} words per minute</span>, {PACE[standard.delivery.pace]} for a defense talk.</li>}
+                <li>Filler words: <span className="text-foreground">{standard.delivery.fillerPer100} per 100 words</span>{standard.delivery.fillers.length ? ` (${standard.delivery.fillers.slice(0, 4).map((f) => `“${f.word}” ×${f.count}`).join(", ")})` : ""}.</li>
+                {standard.delivery.repeated.length > 0 && <li>Repeated phrases: {standard.delivery.repeated.map((r) => `“${r.phrase}” ×${r.count}`).join(", ")}.</li>}
+                <li className="text-xs">From the transcript. Pauses and volume aren’t measured. These describe communication habits, not ability or confidence.</li>
+              </ul>
+            ) : <p className="mt-3 text-sm text-muted">No transcript was provided, so delivery wasn’t measured.</p>}
+          </div>
         </section>
       )}
 

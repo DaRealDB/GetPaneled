@@ -68,7 +68,13 @@ export const profileSchema = z.strictObject({
 export type ProfileData = z.infer<typeof profileSchema>;
 type Field = z.infer<typeof profileField>;
 /** What we store: AI output plus a marker on fields the student corrected. */
-export type StoredProfile = Omit<ProfileData, "fields"> & { fields: Record<ProfileFieldKey, Field & { edited?: boolean }> };
+export type StoredProfile = Omit<ProfileData, "fields"> & {
+  fields: Record<ProfileFieldKey, Field & { edited?: boolean }>;
+  /** "ai" = built by the AI provider; "headings" = Standard Mode excerpts matched by section headings. Missing = "ai" (older profiles). */
+  source?: "ai" | "headings";
+  /** Research type chosen (or suggested) for the Standard question bank. */
+  researchType?: import("@/lib/standard/types").ResearchType;
+};
 
 /** Drops source labels that don't exist so the UI never shows a fabricated citation. */
 export function keepKnownSources(data: ProfileData, known: Set<string>): ProfileData {

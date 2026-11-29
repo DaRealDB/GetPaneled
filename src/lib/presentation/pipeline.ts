@@ -45,6 +45,12 @@ export async function processPresentation(presentationId: string) {
     const transcript = p.transcript?.trim() ?? "";
     if (!transcript && slides.every((s) => !s.text)) throw new Error("No slide text or transcript to review. Add slides with text, or a transcript.");
 
+    if (p.mode !== "ai") {
+      // Standard Mode: structured checks only (slide text and delivery metrics), computed locally. No AI review.
+      const delivery = transcript ? analyzeDelivery(transcript, p.durationSec, p.targetMinutes) : null;
+      await db.presentation.update({ where: { id: p.id }, data: { status: "READY", stage: null, analysis: { kind: "standard", delivery } } });
+      return;
+    }
     await setStage(p.id, "Comparing with your manuscript");
     const profile = manuscript.profile.data as StoredProfile;
     const byOrd = new Map(manuscript.chunks.map((c) => [c.ord, c]));
@@ -64,7 +70,7 @@ export async function processPresentation(presentationId: string) {
       "Review this presentation.",
     ].join("\n\n");
 
-    const raw = await getAI().generateJson({ system: SYSTEM, prompt, schema: analysisSchema });
+    const raw = await getAI({ mode: p.mode, task: "presentation" }).generateJson({ system: SYSTEM, prompt, schema: analysisSchema });
     const known = new Set(manuscript.chunks.map((c) => `C${c.ord}`));
     const maxSlide = slides.length;
     const analysis = {

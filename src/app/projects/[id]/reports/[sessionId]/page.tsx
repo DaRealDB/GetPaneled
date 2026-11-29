@@ -9,6 +9,8 @@ import { fmtDate, readable } from "@/lib/format";
 import { buildReport, type ReportData } from "@/lib/readiness/report";
 import { bandFor, confidenceGap, MIN_ANSWERS_FOR_CONFIDENT_SCORE, READINESS_DIMENSIONS } from "@/lib/readiness/score";
 import { startWeaknessSession } from "../../../defense-actions";
+import { StandardReportView } from "./standard-report";
+import type { StandardReport } from "@/lib/standard/score";
 
 const BAND_TONE = { "Highly Prepared": "good", "Defense Ready": "good", "Nearly Ready": "accent", "Needs More Preparation": "warn", "Early Preparation": "warn" } as const;
 
@@ -24,6 +26,14 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   if (session.status !== "COMPLETED") notFound();
   const report = (await db.readinessReport.findUnique({ where: { sessionId } })) ?? (await buildReport(sessionId));
   if (!report) notFound();
+  if (report.mode === "standard") {
+    const hist = await db.readinessReport.findMany({
+      where: { mode: "standard", overall: { not: null }, session: { projectId: id, status: "COMPLETED" } },
+      include: { session: { select: { startedAt: true } } }, orderBy: { session: { startedAt: "asc" } },
+    });
+    return <StandardReportView s={session} r={report.data as unknown as StandardReport} projectId={id}
+      history={hist.map((h) => ({ sessionId: h.sessionId, startedAt: h.session.startedAt, overall: h.overall! }))} />;
+  }
   const data = report.data as unknown as ReportData;
   const r = data.result;
 
@@ -31,7 +41,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const missing = await db.defenseSession.findMany({ where: { projectId: id, status: "COMPLETED", report: null }, select: { id: true } });
   for (const m of missing) await buildReport(m.id);
   const history = await db.readinessReport.findMany({
-    where: { session: { projectId: id, status: "COMPLETED" }, overall: { not: null } },
+    where: { session: { projectId: id, status: "COMPLETED" }, overall: { not: null }, mode: "ai" },
     include: { session: { select: { startedAt: true, focus: true } } },
     orderBy: { session: { startedAt: "asc" } },
   });
@@ -50,6 +60,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
       <div>
         <Link href={`/projects/${id}/defend/${sessionId}`} className="text-sm text-muted hover:text-foreground">← Session transcript</Link>
         <PageHeader eyebrow={`Readiness report · ${fmtDate(session.startedAt)}${session.focus.length ? " · weakness practice" : ""}`} title="How ready are you?" />
+        <p className="-mt-4 text-sm text-muted"><Badge tone="accent">AI-Enhanced</Badge> <span className="ml-1">Answers evaluated by {session.aiModel ? `${session.aiProvider} ${session.aiModel}` : "the AI provider"} against the shared rubric. Model-generated: it can be wrong.</span></p>
       </div>
 
       <section className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">

@@ -17,6 +17,12 @@ export default function PrivacyPage() {
         <strong>website version</strong>, someone (the “operator”) runs it on a server for other people. The sections below
         say which applies.
       </p>
+      <p>
+        You also choose a <strong>usage mode</strong>. In <strong>Standard Mode</strong> (the default until you choose),
+        GetPaneled sends nothing to any AI provider: questions come from a built-in question bank and scores come from your
+        own checklist. In <strong>AI-Enhanced Mode</strong>, text is sent to the AI provider, as described below, only when
+        you start an AI action, such as ticking “analyze with AI”, starting an AI session, or validating your key.
+      </p>
 
       <h2>What GetPaneled stores</h2>
       <ul>
@@ -25,7 +31,8 @@ export default function PrivacyPage() {
         <li><strong>Presentation recordings:</strong> audio is saved only if you tick the consent box when submitting, and you can delete it at any time. Transcripts you type or paste are saved with the presentation.</li>
         <li><strong>An action log</strong> of what happened and when (for example “project created” or “manuscript deleted”). It records the type of action and an internal ID, never the content.</li>
         <li><strong>Website version only:</strong> your email address, a hash of your password (bcrypt; the password itself is never stored), and hashed login session tokens.</li>
-        <li><strong>Desktop app only:</strong> your AI settings, including your Anthropic API key if you add one, in a settings file in your app-data folder.</li>
+        <li><strong>Desktop app only:</strong> your mode and AI settings (provider and model) in a settings file. If you add an Anthropic API key, it is stored separately, encrypted by your operating system’s credential store (Windows DPAPI, macOS Keychain, or the Linux secret service). It is never shown again, written to logs, or sent anywhere except Anthropic. On Linux without a keyring, the app refuses to save a key.</li>
+        <li><strong>An AI request log</strong> (AI-Enhanced Mode only): the type of request, provider, model, time, status and token counts reported by the provider. Never the content and never your key.</li>
       </ul>
       <p>
         GetPaneled does <strong>not</strong> collect analytics, advertising identifiers, crash reports or usage telemetry, and it
@@ -39,7 +46,7 @@ export default function PrivacyPage() {
           <code>%APPDATA%\GetPaneled</code>). The developers of GetPaneled never receive it. The app’s built-in server only
           accepts connections from your own computer, and only from the app window. Files and the database are{" "}
           <strong>not encrypted by GetPaneled</strong>: they are protected by your computer account, so anyone who can sign in
-          as you can read them. Use disk encryption (BitLocker or FileVault) if that matters to you.
+          as you can read them, except the API key, which is encrypted. Use disk encryption (BitLocker or FileVault) if that matters to you.
         </li>
         <li>
           <strong>Website version:</strong> in the operator’s database and file storage. Uploaded files are kept outside the
@@ -51,10 +58,11 @@ export default function PrivacyPage() {
       <h2>Who else receives your data</h2>
       <h3>The AI provider (Anthropic)</h3>
       <p>
-        To read your manuscript, ask questions and give feedback, GetPaneled sends text to Claude, an AI service run by
-        Anthropic: extracted manuscript text, your research profile, slide text, presentation transcripts and your answers.{" "}
-        <strong>Audio recordings and the original files are not sent.</strong> Nothing is sent until you upload something or
-        start an analysis or session.
+        <strong>Only in AI-Enhanced Mode.</strong> To analyze your manuscript, ask questions and critique answers,
+        GetPaneled sends text to Claude, an AI service run by Anthropic: extracted manuscript text, your research profile,
+        slide text, presentation transcripts and your answers.{" "}
+        <strong>Audio recordings and the original files are not sent.</strong> Switching to AI-Enhanced Mode doesn’t send
+        anything by itself. Content is sent only when you start an AI action. Standard Mode never sends anything.
       </p>
       <ul>
         <li>

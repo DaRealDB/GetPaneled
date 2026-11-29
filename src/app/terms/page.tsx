@@ -15,7 +15,7 @@ export default function TermsPage() {
       <h2>What GetPaneled is, and what it is not</h2>
       <ul>
         <li>GetPaneled is a <strong>practice and learning tool</strong> for research defenses. It is free. It has no paid plans, subscriptions or in-app purchases.</li>
-        <li>Its questions, feedback, scores and readiness bands are <strong>AI-generated practice estimates</strong>. They can be wrong or incomplete, and they don’t predict or guarantee the result of your real defense. Your panel, adviser and institution decide what a successful defense is.</li>
+        <li>In AI-Enhanced Mode, questions, feedback and scores are <strong>AI-generated practice estimates</strong>. In Standard Mode, questions come from a built-in bank and scores come from your own or a reviewer’s checklist. Either way they are practice estimates. They can be wrong or incomplete, and they don’t predict or guarantee the result of your real defense. Your panel, adviser and institution decide what a successful defense is.</li>
         <li>Check anything important against your own manuscript and with your adviser before relying on it.</li>
       </ul>
 
@@ -40,7 +40,7 @@ export default function TermsPage() {
 
       <h2>The AI provider</h2>
       <p>
-        AI features use Claude, from Anthropic. When you connect your own API key or Claude Code account, your use is also
+        AI features are optional (AI-Enhanced Mode); Standard Mode works without them. AI features use Claude, from Anthropic. When you connect your own API key or Claude Code account, your use is also
         governed by Anthropic’s terms and usage policy, and Anthropic bills you for usage under its own pricing. GetPaneled
         doesn’t control the provider’s availability, pricing or how it handles data.
       </p>

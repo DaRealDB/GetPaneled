@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { fmtDate, readable } from "@/lib/format";
 import { ISSUE_KINDS, PROFILE_FIELDS, type ProfileFieldKey, type StoredProfile } from "@/lib/manuscript/profile-schema";
 import { confirmProfile, saveProfile } from "../../actions";
+import { RESEARCH_TYPES } from "@/lib/standard/types";
 import { ProfileEditor } from "../../forms";
 
 const BASIS = {
@@ -30,6 +31,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const data = profile.data as StoredProfile;
   const chunks = new Map(manuscript.chunks.map((c) => [c.ord, c]));
   const keys = Object.keys(PROFILE_FIELDS) as ProfileFieldKey[];
+  const headings = data.source === "headings";
 
   return (
     <div className="space-y-8">
@@ -58,18 +60,32 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
             {manuscript.lowText && " Text extraction quality was low, so double-check details."}
           </span>
         </div>
+        {headings && (
+          <div className="card mt-4 border-accent/30 p-4 text-sm text-muted">
+            <p><span className="font-medium text-foreground">Built from your section headings, without AI.</span> Each field shows an excerpt from the
+            section whose heading matched. That’s a starting point, not an interpretation. Use <span className="text-foreground">Correct details</span> to
+            rewrite each field in your own words and fill in anything marked not found. Writing it yourself is good defense practice too.</p>
+          </div>
+        )}
+        <p className="mt-3 text-sm text-muted">
+          Research type: <span className="text-foreground">{RESEARCH_TYPES[data.researchType ?? "other"]}</span>
+          {headings && " (suggested from keywords; change it under Correct details)"}
+        </p>
       </div>
 
       {editing ? (
         <div className="card">
-          <ProfileEditor action={saveProfile.bind(null, manuscript.id)} fields={keys.map((k) => ({ key: k, label: PROFILE_FIELDS[k], value: data.fields[k].value }))} />
+          <ProfileEditor
+            action={saveProfile.bind(null, manuscript.id)} researchType={data.researchType} researchTypes={RESEARCH_TYPES}
+            fields={keys.map((k) => ({ key: k, label: PROFILE_FIELDS[k], value: data.fields[k].basis === "not_found" && headings ? "" : data.fields[k].value }))}
+          />
         </div>
       ) : (
         <>
           <section className="grid gap-4 md:grid-cols-2">
             {keys.map((k, i) => {
               const f = data.fields[k];
-              const b = BASIS[f.basis];
+              const b = headings && f.basis === "stated" && !f.edited ? { tone: "neutral" as const, label: "Excerpt: rewrite in your words" } : BASIS[f.basis];
               return (
                 <article key={k} className={`card fade-up ${k === "overview" ? "md:col-span-2" : ""}`} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -86,6 +102,12 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
             })}
           </section>
 
+          {headings ? (
+            <p className="card text-sm text-muted">
+              Potential issues and likely questions are written by the AI in AI-Enhanced Mode. In Standard Mode, the panel draws questions from the built-in
+              question bank for your research type.
+            </p>
+          ) : (<>
           <section className="card">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300"><Icon name="alert" /></span>
@@ -125,6 +147,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
               ))}
             </ol>
           </section>
+          </>)}
 
           {data.extractionNotes && <p className="text-xs text-muted">Extraction notes: {data.extractionNotes}</p>}
         </>

@@ -1,4 +1,5 @@
 "use server";
+import { effectiveMode } from "@/lib/mode";
 import { isRunning, isStale } from "@/lib/jobs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -67,6 +68,7 @@ export async function submitPresentation(projectId: string, _: ActionState, form
       transcriptSource: parsed.data.transcript ? (parsed.data.transcriptSource ?? "typed") : null,
       durationSec: parsed.data.durationSec ?? null,
       targetMinutes: parsed.data.targetMinutes,
+      mode: effectiveMode(user.mode),
     },
   });
   await audit(user.id, "presentation.create", p.id);

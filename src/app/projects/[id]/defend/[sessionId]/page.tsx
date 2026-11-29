@@ -12,6 +12,8 @@ import { ReadAloud } from "@/components/speech";
 import { deleteSession, endSession, requestAssist, retryPanel, submitAnswer } from "../../../defense-actions";
 import { AnswerForm, AssistButton, RetryPanel } from "../../../defense-forms";
 import { ConfirmButton } from "../../../forms";
+import { StandardRoom } from "./standard-room";
+import type { StoredProfile } from "@/lib/manuscript/profile-schema";
 
 const BASIS = { quoted: "From your manuscript", inferred: "Panel inference", missing: "About something not in the manuscript" } as const;
 
@@ -26,6 +28,10 @@ export default async function DefenseRoom({ params }: { params: Promise<{ id: st
     db.researchProject.findUniqueOrThrow({ where: { id } }),
   ]);
   const chunkMap = new Map(chunks.map((c) => [c.ord, c]));
+  if (s.mode === "standard") {
+    const profile = await db.researchProfile.findUnique({ where: { manuscriptId: s.manuscriptId } });
+    return <StandardRoom s={s} turns={turns} chunkMap={chunkMap} profile={(profile?.data as StoredProfile | undefined) ?? null} projectId={id} projectTitle={project.title} />;
+  }
   const current = turns.at(-1);
   const open = s.status === "IN_PROGRESS" && current && !current.answer ? current : null;
   const previous = open ? turns.slice(0, -1) : turns;
@@ -161,7 +167,7 @@ export default async function DefenseRoom({ params }: { params: Promise<{ id: st
           <ConfirmButton label="Delete this session" confirmText="Delete this session and its answers permanently?" className="btn-ghost text-xs text-muted" />
         </form>
       )}
-      <p className="text-center text-xs text-muted">{project.title}</p>
+      <p className="text-center text-xs text-muted">{project.title}{s.aiModel ? ` · AI-Enhanced · ${s.aiProvider} ${s.aiModel}` : " · AI-Enhanced"}</p>
     </div>
   );
 }

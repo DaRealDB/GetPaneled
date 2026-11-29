@@ -1,17 +1,20 @@
 import "server-only";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { getApiKey, vaultStatus } from "./vault";
 
-export type AISettings = { provider?: "claude-cli" | "anthropic"; apiKey?: string; model?: string };
+/** Non-secret AI preferences. The API key is never stored here; see vault.ts. */
+export type AISettings = { provider?: "claude-cli" | "anthropic"; model?: string };
 
 // Desktop only: the app points GP_SETTINGS_FILE at a JSON file in the user's app-data folder.
-// Never enabled for the hosted web app, where a global key set from the UI would be shared by every user.
+// Never enabled for the hosted web app, where a global setting changed from the UI would affect every user.
 const FILE = process.env.GP_SETTINGS_FILE;
 
 export function readAISettings(): AISettings {
   if (!FILE || !existsSync(FILE)) return {};
   try {
-    return JSON.parse(readFileSync(FILE, "utf8")) as AISettings;
+    const { provider, model } = JSON.parse(readFileSync(FILE, "utf8")) as AISettings & { apiKey?: unknown };
+    return { provider, model }; // ignore any legacy plaintext apiKey; the desktop app migrates it to the vault
   } catch {
     return {};
   }
@@ -19,8 +22,7 @@ export function readAISettings(): AISettings {
 
 export function writeAISettings(s: AISettings) {
   if (!FILE) throw new Error("AI settings can only be changed in the desktop app.");
-  // shortcut: key stored as plain JSON in the user's own app-data folder (like most CLIs); use the OS keychain if that's not enough.
-  writeFileSync(FILE, JSON.stringify(s, null, 2), { mode: 0o600 });
+  writeFileSync(FILE, JSON.stringify({ provider: s.provider, model: s.model }, null, 2), { mode: 0o600 });
 }
 
 export function claudeCliPath() {
@@ -37,16 +39,22 @@ export function aiConfig() {
   const f = readAISettings();
   return {
     provider: f.provider ?? process.env.AI_PROVIDER ?? "claude-cli",
-    apiKey: f.apiKey || process.env.ANTHROPIC_API_KEY || undefined,
     model: f.model || process.env.ANTHROPIC_MODEL || "claude-opus-5-5",
     cliModel: process.env.CLAUDE_CLI_MODEL || "opus",
     cliPath: claudeCliPath(),
   };
 }
 
-/** Whether analysis can run at all; used to steer desktop users to setup instead of a failed job. */
-export function aiReady(): boolean {
+export const resolveApiKey = getApiKey;
+
+export const cliInstalled = () => {
+  const p = claudeCliPath();
+  return p === "claude" || existsSync(p);
+};
+
+/** Whether AI-Enhanced Mode can run at all with the current configuration. */
+export async function aiReady(): Promise<boolean> {
   const c = aiConfig();
-  if (c.provider === "anthropic") return !!c.apiKey;
-  return c.cliPath === "claude" || existsSync(c.cliPath);
+  if (c.provider === "anthropic") return (await vaultStatus()).configured;
+  return cliInstalled();
 }

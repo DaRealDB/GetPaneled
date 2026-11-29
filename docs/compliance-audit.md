@@ -150,7 +150,7 @@ would be needed for a public web deployment and must then follow anti-spam rules
 |---|---|---|---|
 | 1 | ~~Choose a license~~ **Done: MIT** | Others may reuse and contribute under MIT | Owner |
 | 2 | **Private contact channel** for privacy and legal requests | Public issues are the only contact; privacy requests shouldn't need to be public | Owner |
-| 3 | **Claude Code (subscription) option in a distributed app** | Anthropic's consumer terms may not allow third-party apps to drive a personal Claude subscription. The API key is already the recommended option; consider removing the CLI option from public builds | Owner + check Anthropic's terms |
+| 3 | **Claude Code (subscription) option in a distributed app** (owner chose to keep it, November 30, 2026) | Anthropic's consumer terms may not allow third-party apps to drive a personal Claude subscription. The API key is already the recommended option; consider removing the CLI option from public builds | Owner + check Anthropic's terms |
 | 4 | **Minors** | Data Privacy Act rules on minors' consent, and Anthropic's minimum-age rules for products used by minors | Lawyer |
 | 5 | **Governing law and dispute resolution** in the terms | Left out on purpose rather than guessed | Lawyer |
 | 6 | **Research participant data sent to a US AI provider** | Manuscripts may hold sensitive personal information. Cross-border transfer under the Data Privacy Act and research ethics approvals. The UI warns users to de-identify | Lawyer / institution |
@@ -158,4 +158,4 @@ would be needed for a public web deployment and must then follow anti-spam rules
 | 8 | Mac and Linux PostgreSQL library license inventory | Only Windows was inventoried | Developer, before the first release |
 | 9 | Trademark search for "GetPaneled" | Avoid conflicts before promoting the name | Owner |
 | 10 | Screen-reader and keyboard test; avatar contrast | Complete the WCAG 2.2 AA review | Developer |
-| 11 | API key stored in plain text (desktop) | Disclosed. Could move to the OS keychain via Electron `safeStorage` | Developer (optional) |
+| 11 | ~~API key stored in plain text (desktop)~~ **Done:** encrypted with Electron `safeStorage` in the main process (dual-mode update) | | |

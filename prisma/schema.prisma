@@ -12,6 +12,8 @@ model User {
   email        String            @unique
   passwordHash String
   name         String?
+  // "standard" (no AI) | "ai" (AI-Enhanced). Null until the user picks on first run.
+  mode         String?
   createdAt    DateTime          @default(now())
   sessions     Session[]
   projects     ResearchProject[]
@@ -77,7 +79,13 @@ model DefenseSession {
   endedEarly    Boolean         @default(false)
   startedAt     DateTime        @default(now())
   endedAt       DateTime?
-  focus         String[] // readiness dimension keys to concentrate on (weakness practice)
+  focus         String[] // readiness dimension keys (AI) or question-bank topics (Standard) to concentrate on
+  // Snapshot of how this session was run, so old sessions stay explainable after a mode switch.
+  mode          String          @default("ai") // "standard" | "ai"
+  researchType  String? // Standard: bank filter (quantitative, qualitative, ...)
+  bankVersion   String? // Standard: question-bank version used
+  aiProvider    String? // AI: provider and model that evaluated answers
+  aiModel       String?
   turns         DefenseTurn[]
   report        ReadinessReport?
 
@@ -92,7 +100,8 @@ model ReadinessReport {
   rubricVersion  String
   weights        Json // weights used, so old reports stay explainable
   overall        Int?
-  data           Json // ReportData, see src/lib/readiness/report.ts
+  data           Json // ReportData (AI) or StandardReport (Standard), see src/lib/readiness
+  mode           String         @default("ai")
   createdAt      DateTime       @default(now())
 }
 
@@ -111,7 +120,13 @@ model DefenseTurn {
   assists     Json           @default("[]") // clarifications/hints given: {type, text}[]
   answer      String?
   answeredAt  DateTime?
-  evaluation  Json? // Evaluation, see src/lib/defense/rubric.ts
+  evaluation  Json? // AI Evaluation, see src/lib/defense/rubric.ts
+  // Standard Mode
+  questionId  String? // question-bank id
+  reason      String? // why it was selected, e.g. "Methodology · Sampling · Difficulty 3"
+  outcome     String? // "answered" | "dont_know" | "skipped"
+  selfCheck   Json? // { covered: number[] } indexes into the question's expected elements
+  review      Json? // { reviewer: string, covered: number[], comment: string } from a classmate/adviser on this device
   createdAt   DateTime       @default(now())
 
   @@unique([sessionId, ord])
@@ -172,6 +187,7 @@ model ResearchProfile {
 
 model Presentation {
   id               String           @id @default(cuid())
+  mode             String           @default("ai") // "standard": delivery metrics only, no AI review
   projectId        String
   project          ResearchProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   manuscriptId     String // manuscript it was checked against
@@ -204,4 +220,21 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+// Non-secret record of each AI request (never the key or the content).
+model AIUsageEvent {
+  id           String   @id @default(cuid())
+  userId       String?
+  provider     String
+  model        String
+  task         String // "manuscript_profile" | "defense_turn" | "assist" | "presentation" | "connection_test"
+  status       String // "ok" | "error"
+  error        String?
+  latencyMs    Int
+  inputTokens  Int?
+  outputTokens Int?
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

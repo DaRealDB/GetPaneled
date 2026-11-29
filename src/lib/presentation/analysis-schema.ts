@@ -45,7 +45,8 @@ export const analysisSchema = z.strictObject({
 export type PresentationAnalysis = z.infer<typeof analysisSchema>;
 
 /** 0–100 presentation communication score from AI section scores, or null if none were judged. */
-export function presentationScore(a: Pick<PresentationAnalysis, "sections">): number | null {
+export function presentationScore(a: Partial<Pick<PresentationAnalysis, "sections">>): number | null {
+  if (!a.sections) return null; // Standard Mode presentations have delivery metrics only, no AI section review
   const scores = Object.values(a.sections).map((s) => s.score).filter((s): s is number => s !== null);
   if (!scores.length) return null;
   return Math.round(((scores.reduce((x, y) => x + y, 0) / scores.length - 1) / 4) * 100);

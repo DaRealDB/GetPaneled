@@ -7,6 +7,9 @@ import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/format";
 import { startDefense } from "../../defense-actions";
 import { SetupForm } from "../../defense-forms";
+import { aiIdentity } from "@/lib/ai/provider";
+import { effectiveMode } from "@/lib/mode";
+import type { StoredProfile } from "@/lib/manuscript/profile-schema";
 
 export default async function DefenseSetup({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
@@ -25,7 +28,10 @@ export default async function DefenseSetup({ params }: { params: Promise<{ id: s
           <Link href={`/projects/${project.id}/defend/${open.id}`} className="btn-ghost text-sm">Resume it</Link>
         </div>
       )}
-      <SetupForm action={startDefense.bind(null, project.id)} />
+      <SetupForm
+        action={startDefense.bind(null, project.id)} mode={effectiveMode(user.mode)}
+        researchType={(manuscript.profile.data as StoredProfile).researchType} aiLabel={aiIdentity().label}
+      />
     </div>
   );
 }

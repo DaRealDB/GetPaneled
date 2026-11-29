@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { averageScore, type Evaluation } from "@/lib/defense/rubric";
 import type { StoredProfile } from "@/lib/manuscript/profile-schema";
 import { presentationScore, type PresentationAnalysis } from "@/lib/presentation/analysis-schema";
+import { buildStandardReport } from "@/lib/standard/session";
 import { buildPlan, type ReportDetails } from "./plan";
 import { READINESS_DIMENSIONS, SCORING_VERSION, scoreSession, type ReadinessResult } from "./score";
 
@@ -16,6 +17,7 @@ export async function buildReport(sessionId: string) {
     include: { turns: { orderBy: { ord: "asc" } }, manuscript: { include: { profile: true, chunks: { select: { ord: true, page: true, heading: true } } } } },
   });
   if (!s || s.status !== "COMPLETED") return null;
+  if (s.mode === "standard") return buildStandardReport(s.id);
   const evaluated = s.turns
     .filter((t) => t.evaluation)
     .map((t) => ({ ord: t.ord, category: t.category, question: t.question, sources: t.sources, evaluation: t.evaluation as Evaluation }));
@@ -38,5 +40,5 @@ export async function buildReport(sessionId: string) {
   const data: ReportData = { result, ...details };
   const weights = Object.fromEntries(Object.entries(READINESS_DIMENSIONS).map(([k, d]) => [k, d.weight]));
   const fields = { scoringVersion: SCORING_VERSION, rubricVersion: s.rubricVersion, weights, overall: result.overall, data: data as unknown as Prisma.InputJsonValue };
-  return db.readinessReport.upsert({ where: { sessionId }, create: { sessionId, ...fields }, update: fields });
+  return db.readinessReport.upsert({ where: { sessionId }, create: { sessionId, mode: "ai", ...fields }, update: fields });
 }

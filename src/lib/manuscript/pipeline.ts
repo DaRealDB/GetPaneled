@@ -1,5 +1,6 @@
 import "server-only";
 import { getAI } from "@/lib/ai/provider";
+import { draftProfile, suggestResearchType } from "@/lib/standard/draft-profile";
 import { db } from "@/lib/db";
 import { readStoredFile } from "@/lib/storage";
 import { chunkSegments, type Chunk } from "./chunk";
@@ -31,8 +32,13 @@ async function setStage(id: string, stage: string) {
   await db.manuscript.update({ where: { id }, data: { status: "PROCESSING", stage, errorMessage: null } });
 }
 
-/** Extract → chunk → AI profile. Safe to re-run; it replaces previous chunks and profile. */
-export async function processManuscript(manuscriptId: string) {
+/**
+ * Extract → chunk → research profile. Safe to re-run; it replaces previous chunks and profile.
+ * Without `ai` (Standard Mode) the profile is a local heading-based draft and nothing leaves the computer.
+ * With `ai` the manuscript text is sent to the configured provider; the caller must only pass it after the user
+ * explicitly asked for AI analysis in AI-Enhanced Mode.
+ */
+export async function processManuscript(manuscriptId: string, opts: { ai?: { mode: string | null; userId: string } } = {}) {
   try {
     const m = await db.manuscript.findUniqueOrThrow({ where: { id: manuscriptId } });
     await setStage(m.id, "Extracting text");
@@ -50,18 +56,33 @@ export async function processManuscript(manuscriptId: string) {
     await db.$transaction([
       db.documentChunk.deleteMany({ where: { manuscriptId: m.id } }),
       db.documentChunk.createMany({ data: chunks.map((c) => ({ ...c, manuscriptId: m.id })) }),
-      db.manuscript.update({ where: { id: m.id }, data: { pageCount, charCount, lowText, stage: "Building research profile" } }),
+      db.manuscript.update({ where: { id: m.id }, data: { pageCount, charCount, lowText, stage: opts.ai ? "Building research profile with AI" : "Matching sections" } }),
     ]);
 
-    const prompt = `<manuscript>\n${chunks.map((c) => `${label(c)}\n${c.text}`).join("\n\n")}\n</manuscript>\n\nProduce the research profile.`;
-    const raw = await getAI().generateJson({ system: SYSTEM, prompt, schema: profileSchema });
-    const data = keepKnownSources(raw, new Set(chunks.map((c) => `C${c.ord}`)));
+    const project = await db.researchProject.findUniqueOrThrow({ where: { id: m.projectId }, select: { title: true } });
+    const draft = draftProfile(chunks, project.title);
+    const saveProfile = (data: object) =>
+      db.researchProfile.upsert({ where: { manuscriptId: m.id }, create: { manuscriptId: m.id, data }, update: { data, userEdited: false, confirmedAt: null } });
 
-    await db.researchProfile.upsert({
-      where: { manuscriptId: m.id },
-      create: { manuscriptId: m.id, data },
-      update: { data, userEdited: false, confirmedAt: null },
-    });
+    if (!opts.ai) {
+      await saveProfile(draft);
+      await db.manuscript.update({ where: { id: m.id }, data: { status: "READY", stage: null } });
+      return;
+    }
+
+    let data;
+    try {
+      data = await aiProfile(chunks, opts.ai);
+    } catch (e) {
+      // Keep the local draft so the student can continue; say plainly that AI analysis failed. No silent retry.
+      await saveProfile(draft);
+      await db.manuscript.update({
+        where: { id: m.id },
+        data: { status: "READY", stage: null, errorMessage: `AI analysis didn't finish: ${e instanceof Error ? e.message.slice(0, 300) : "unknown error"} A heading-based draft was made instead; you can retry AI analysis.` },
+      });
+      return;
+    }
+    await saveProfile({ ...data, source: "ai", researchType: suggestResearchType(chunks.map((c) => c.text).join(" ")) });
     await db.manuscript.update({ where: { id: m.id }, data: { status: "READY", stage: null } });
   } catch (e) {
     console.error(`[manuscript ${manuscriptId}] processing failed:`, e instanceof Error ? e.message : e);
@@ -71,5 +92,14 @@ export async function processManuscript(manuscriptId: string) {
         data: { status: "FAILED", stage: null, errorMessage: e instanceof Error ? e.message.slice(0, 500) : "Processing failed." },
       })
       .catch(() => {}); // manuscript may have been deleted mid-run
+  }
+}
+
+async function aiProfile(chunks: Chunk[], ctx: { mode: string | null; userId: string }) {
+  const ai = getAI({ mode: ctx.mode, task: "manuscript_profile", userId: ctx.userId }); // throws outside AI-Enhanced Mode
+  {
+    const prompt = `<manuscript>\n${chunks.map((c) => `${label(c)}\n${c.text}`).join("\n\n")}\n</manuscript>\n\nProduce the research profile.`;
+    const raw = await ai.generateJson({ system: SYSTEM, prompt, schema: profileSchema });
+    return keepKnownSources(raw, new Set(chunks.map((c) => `C${c.ord}`)));
   }
 }

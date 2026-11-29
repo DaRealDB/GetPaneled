@@ -35,7 +35,7 @@ export async function getCurrentUser() {
   if (DESKTOP) {
     const secret = process.env.GP_DESKTOP_TOKEN;
     if (!secret || (await cookies()).get("gp_desktop")?.value !== secret) return null;
-    const select = { id: true, email: true, name: true } as const;
+    const select = { id: true, email: true, name: true, mode: true } as const;
     const where = { email: LOCAL_EMAIL };
     // Layout and page call this in parallel on first launch; if both try to create, the loser reads the winner's row.
     return (
@@ -47,7 +47,7 @@ export async function getCurrentUser() {
   if (!token) return null;
   const session = await db.session.findUnique({
     where: { tokenHash: hashToken(token) },
-    include: { user: { select: { id: true, email: true, name: true } } },
+    include: { user: { select: { id: true, email: true, name: true, mode: true } } },
   });
   if (!session || session.expiresAt < new Date()) return null;
   return session.user;

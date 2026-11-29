@@ -55,7 +55,7 @@ export function RenameForm({ action, title }: { action: Action; title: string })
   );
 }
 
-export function UploadForm({ action, replacing }: { action: Action; replacing?: boolean }) {
+export function UploadForm({ action, replacing, aiLabel }: { action: Action; replacing?: boolean; aiLabel?: string | null }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [fileName, setFileName] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
@@ -87,11 +87,20 @@ export function UploadForm({ action, replacing }: { action: Action; replacing?: 
       </label>
       <p className="flex items-start gap-2 text-xs text-muted">
         <Icon name="shield" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-        Remove personal or confidential participant information first. Files are private to your account. The text is sent to
-        Claude (Anthropic) for analysis.
+        Remove personal or confidential participant information first. Files are private to your account.
+        {aiLabel ? " The text is sent to the AI provider only if you tick the box below." : " In Standard Mode the file is read on this computer and nothing is sent anywhere."}
       </p>
+      {aiLabel && (
+        <label className="flex items-start gap-2 rounded-lg border border-accent/30 bg-accent/5 p-3 text-sm">
+          <input type="checkbox" name="analyzeWithAI" defaultChecked className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+          <span>
+            <span className="font-medium">Also analyze with AI ({aiLabel})</span>
+            <span className="block text-xs text-muted">Sends the extracted manuscript text to the provider, which may charge your account. Untick to build the profile from section headings only.</span>
+          </span>
+        </label>
+      )}
       <Status state={state} />
-      <button className="btn w-full sm:w-auto" disabled={pending || !fileName}>{pending ? "Uploading…" : "Upload & analyze"}</button>
+      <button className="btn w-full sm:w-auto" disabled={pending || !fileName}>{pending ? "Uploading…" : "Upload"}</button>
     </form>
   );
 }
@@ -104,10 +113,18 @@ export function ConfirmButton({ label, confirmText, className = "btn-danger" }: 
   );
 }
 
-export function ProfileEditor({ action, fields }: { action: Action; fields: { key: string; label: string; value: string }[] }) {
+export function ProfileEditor({ action, fields, researchType, researchTypes }: { action: Action; fields: { key: string; label: string; value: string }[]; researchType?: string; researchTypes?: Record<string, string> }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
     <form action={formAction} className="space-y-5">
+      {researchTypes && (
+        <div>
+          <label htmlFor="researchType" className="label">Research type (picks the Standard Mode questions that fit your study)</label>
+          <select id="researchType" name="researchType" defaultValue={researchType ?? "other"} className="input">
+            {Object.entries(researchTypes).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        </div>
+      )}
       {fields.map((f) => (
         <div key={f.key}>
           <label htmlFor={f.key} className="label">{f.label}</label>

@@ -154,7 +154,8 @@ export async function advance(sessionId: string) {
         (s.turns.length === 0 ? " Open with a foundational question from the chair if present." : ""),
   ].join("\n");
 
-  const out = await getAI().generateJson({
+  const ai = getAI({ mode: s.mode, task: "defense_turn" }); // throws for Standard sessions
+  const out = await ai.generateJson({
     system: systemPrompt(s),
     prompt: `${contextPrompt(s, passages)}${presentation}\n\n${instruction}`,
     schema: stepSchema,
@@ -168,6 +169,7 @@ export async function advance(sessionId: string) {
       if (!out.evaluation) throw new Error("The panel did not return an evaluation. Please retry.");
       await tx.defenseTurn.update({ where: { id: last!.id }, data: { evaluation: out.evaluation } });
     }
+    if (!s.aiModel) await tx.defenseSession.update({ where: { id: s.id }, data: { aiProvider: ai.provider, aiModel: ai.model } });
     if (next) {
       await tx.defenseTurn.create({ data: { ...next, sessionId: s.id, ord: (last?.ord ?? 0) + 1 } });
     } else if (s.turns.length > 0) {
@@ -184,7 +186,7 @@ export async function assist(turnId: string, type: "clarify" | "hint") {
   const turn = await db.defenseTurn.findUniqueOrThrow({ where: { id: turnId }, include: { session: true } });
   const p = panelist(turn.panelistId);
   const cited = await db.documentChunk.findMany({ where: { manuscriptId: turn.session.manuscriptId, ord: { in: turn.sources } } });
-  const { text } = await getAI().generateJson({
+  const { text } = await getAI({ mode: turn.session.mode, task: "assist" }).generateJson({
     system: `You are ${p.name} on a simulated research defense panel (${p.style}). The student asked for ${
       type === "clarify" ? "clarification of your question. Rephrase it more plainly and say what kind of answer you are looking for" : "a hint. Point them toward what to consider (e.g. which part of their study, which concept) in one or two sentences"
     }. Never give the answer itself. Only refer to parts of the study that appear in <passages>; do not assume

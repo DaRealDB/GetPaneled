@@ -12,6 +12,7 @@ import { requireOwnedManuscript, requireOwnedProject } from "@/lib/authz";
 import { audit, db } from "@/lib/db";
 import { deleteProjectFiles, deleteStoredFile, saveFile } from "@/lib/storage";
 import { validateManuscriptUpload } from "@/lib/upload-rules";
+import { RESEARCH_TYPES, type ResearchType } from "@/lib/standard/types";
 
 export type ActionState = { error?: string; ok?: string } | undefined;
 
@@ -72,9 +73,11 @@ export async function uploadManuscript(projectId: string, _: ActionState, form: 
     data: { projectId, originalName: file.name.slice(0, 255), mimeType: check.mimeType, sizeBytes: data.length, storageKey },
   });
   await audit(user.id, "manuscript.upload", manuscript.id);
-  after(() => processManuscript(manuscript.id)); // runs after the response; UI polls status
+  // AI analysis only when the student ticked it in AI-Enhanced Mode; otherwise everything stays on this computer.
+  const ai = user.mode === "ai" && form.get("analyzeWithAI") === "on" ? { mode: user.mode, userId: user.id } : undefined;
+  after(() => processManuscript(manuscript.id, { ai })); // runs after the response; UI polls status
   revalidatePath(`/projects/${projectId}`);
-  return { ok: "Uploaded. Analysis has started." };
+  return { ok: ai ? "Uploaded. AI analysis has started." : "Uploaded. Reading your manuscript…" };
 }
 
 export async function retryAnalysis(manuscriptId: string) {
@@ -84,6 +87,19 @@ export async function retryAnalysis(manuscriptId: string) {
   if (isRunning(m.status) && !isStale(m)) return; // a stale job was interrupted; allow restarting it
   await db.manuscript.update({ where: { id: m.id }, data: { status: "PENDING", errorMessage: null } });
   after(() => processManuscript(m.id));
+  revalidatePath(`/projects/${m.projectId}`);
+}
+
+/** Explicit AI analysis of an already-uploaded manuscript (AI-Enhanced Mode only). Replaces the current profile. */
+export async function analyzeWithAI(manuscriptId: string) {
+  const user = await requireUser();
+  if (user.mode !== "ai") throw new Error("Switch to AI-Enhanced Mode in Settings to use AI analysis.");
+  { const l = rateLimit(`ai:${user.id}`, LIMITS.ai); if (!l.ok) throw new Error(tooMany(l.retryAfterSec)); }
+  const m = await requireOwnedManuscript(user.id, manuscriptId);
+  if (isRunning(m.status) && !isStale(m)) return;
+  await db.manuscript.update({ where: { id: m.id }, data: { status: "PENDING", errorMessage: null } });
+  after(() => processManuscript(m.id, { ai: { mode: user.mode, userId: user.id } }));
+  await audit(user.id, "manuscript.ai_analysis", m.id);
   revalidatePath(`/projects/${m.projectId}`);
 }
 
@@ -97,8 +113,10 @@ export async function saveProfile(manuscriptId: string, _: ActionState, form: Fo
     const v = form.get(key);
     if (typeof v !== "string") continue;
     const value = v.trim().slice(0, 5000);
-    if (value !== data.fields[key].value) data.fields[key] = { ...data.fields[key], value, edited: true };
+    if (value !== data.fields[key].value) data.fields[key] = { ...data.fields[key], value, edited: true, basis: value ? data.fields[key].basis === "not_found" ? "stated" : data.fields[key].basis : "not_found" };
   }
+  const rt = form.get("researchType");
+  if (typeof rt === "string" && rt in RESEARCH_TYPES) data.researchType = rt as ResearchType;
   await db.researchProfile.update({ where: { id: profile.id }, data: { data, userEdited: true, confirmedAt: null } });
   await audit(user.id, "profile.edit", profile.id);
   revalidatePath(`/projects/${m.projectId}/profile`);

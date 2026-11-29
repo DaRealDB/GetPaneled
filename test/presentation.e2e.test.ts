@@ -26,7 +26,7 @@ it.runIf(process.env.RUN_AI_E2E === "1")("reviews slides and talk against the ma
   const m = await db.manuscript.create({
     data: { projectId, originalName: "s.pdf", mimeType: "application/pdf", sizeBytes: pdf.length, storageKey: await saveFile(projectId, "pdf", pdf) },
   });
-  await processManuscript(m.id);
+  await processManuscript(m.id, { ai: { mode: "ai", userId: user.id } });
 
   const transcript = "Um good morning. So our study is about peer tutoring for grade seven readers. Um we used a quasi experimental design " +
     "with one hundred twenty students. Basically the tutored group did better, so peer tutoring works for all learners in the country.";

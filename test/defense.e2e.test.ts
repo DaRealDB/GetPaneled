@@ -23,7 +23,7 @@ it.runIf(process.env.RUN_AI_E2E === "1")("runs a grounded defense exchange", asy
   projectId = (await db.researchProject.create({ data: { ownerId: user.id, title: "E2E" } })).id;
   const storageKey = await saveFile(projectId, "pdf", pdf);
   const m = await db.manuscript.create({ data: { projectId, originalName: "s.pdf", mimeType: "application/pdf", sizeBytes: pdf.length, storageKey } });
-  await processManuscript(m.id);
+  await processManuscript(m.id, { ai: { mode: "ai", userId: user.id } });
   await db.researchProfile.update({ where: { manuscriptId: m.id }, data: { confirmedAt: new Date() } });
 
   const s = await db.defenseSession.create({
