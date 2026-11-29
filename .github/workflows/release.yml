@@ -1,0 +1,80 @@
+# Builds the desktop installers and attaches them to a GitHub Release.
+# Start a release by pushing a version tag:  git tag v0.1.0 && git push origin v0.1.0
+name: Release desktop app
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # manual run from the Actions tab: builds the installers as downloadable artifacts, no release
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win
+          - os: macos-latest # Apple Silicon
+            target: --mac
+          - os: ubuntu-latest
+            target: --linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.17.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set the app version from the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: desktop
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+        shell: bash
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+      - name: Build the app server
+        working-directory: desktop
+        run: node build-server.mjs
+      - name: Build the installer
+        working-directory: desktop
+        run: npx electron-builder ${{ matrix.target }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.os }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+            desktop/dist/*.AppImage
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - name: Checksums (unsigned installers, so let users verify downloads)
+        run: cd installers && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: installers/*
+          generate_release_notes: true
+          body: |
+            ## Download
+            - **Windows:** `GetPaneled-Setup-*.exe`. Windows may show "Windows protected your PC": click **More info → Run anyway**.
+            - **Mac (Apple Silicon):** `GetPaneled-*.dmg`. Drag it to Applications. If macOS says it can't be opened, go to **System Settings → Privacy & Security** and click **Open Anyway**.
+            - **Linux:** `GetPaneled-*.AppImage`. Make it executable, then run it.
+
+            To check a download wasn't tampered with, compare its SHA-256 with `SHA256SUMS.txt` (Windows: `certutil -hashfile <file> SHA256`).
+
+            After installing, open **Settings** in the app and add an Anthropic API key (or use Claude Code if it's installed).

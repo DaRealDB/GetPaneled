@@ -1,0 +1,70 @@
+{
+  "name": "getpaneled",
+  "productName": "GetPaneled",
+  "version": "0.1.0",
+  "description": "AI-powered research defense practice",
+  "author": "GetPaneled",
+  "private": true,
+  "main": "main.mjs",
+  "scripts": {
+    "build:server": "node build-server.mjs",
+    "start": "electron .",
+    "dist": "npm run build:server && electron-builder --publish never"
+  },
+  "dependencies": {
+    "embedded-postgres": "16.15.0-beta.19",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "electron": "45.3.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.getpaneled.desktop",
+    "productName": "GetPaneled",
+    "asar": false,
+    "files": [
+      "main.mjs",
+      "migrate.mjs",
+      "loading.html",
+      "package.json",
+      "node_modules/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "artifactName": "GetPaneled-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.education",
+      "identity": "-",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "GetPaneled records your practice presentation when you ask it to."
+      }
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Education"
+    },
+    "publish": null,
+    "afterPack": "./after-pack.cjs"
+  },
+  "allowScripts": {
+    "@embedded-postgres/windows-x64@16.15.0-beta.19": true,
+    "@embedded-postgres/darwin-arm64@16.15.0-beta.19": true,
+    "@embedded-postgres/darwin-x64@16.15.0-beta.19": true,
+    "@embedded-postgres/linux-x64@16.15.0-beta.19": true
+  }
+}

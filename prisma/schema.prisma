@@ -1,0 +1,207 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String            @id @default(cuid())
+  email        String            @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime          @default(now())
+  sessions     Session[]
+  projects     ResearchProject[]
+  auditLogs    AuditLog[]
+}
+
+// Opaque session token stored hashed; the raw token lives only in the httpOnly cookie.
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+enum DefenseType {
+  THESIS
+  CAPSTONE
+  DISSERTATION
+  RESEARCH
+}
+
+model ResearchProject {
+  id          String       @id @default(cuid())
+  ownerId     String
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title       String
+  defenseType DefenseType  @default(THESIS)
+  archivedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  manuscripts   Manuscript[]
+  sessions      DefenseSession[]
+  presentations Presentation[]
+
+  @@index([ownerId])
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+model DefenseSession {
+  id            String          @id @default(cuid())
+  projectId     String
+  project       ResearchProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  manuscriptId  String
+  manuscript    Manuscript      @relation(fields: [manuscriptId], references: [id], onDelete: Cascade)
+  difficulty    Int // 1-5
+  strictness    Int // 1-5
+  panelistIds   String[]
+  questionCount Int // main questions; follow-ups are extra
+  feedbackMode  String // "each" | "end"
+  allowHints    Boolean         @default(true)
+  timeLimitSec  Int? // soft per-answer timer
+  confidence    Int? // self-reported 1-5 before starting
+  rubricVersion String
+  status        SessionStatus   @default(IN_PROGRESS)
+  endedEarly    Boolean         @default(false)
+  startedAt     DateTime        @default(now())
+  endedAt       DateTime?
+  focus         String[] // readiness dimension keys to concentrate on (weakness practice)
+  turns         DefenseTurn[]
+  report        ReadinessReport?
+
+  @@index([projectId])
+}
+
+model ReadinessReport {
+  id             String         @id @default(cuid())
+  sessionId      String         @unique
+  session        DefenseSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  scoringVersion String
+  rubricVersion  String
+  weights        Json // weights used, so old reports stay explainable
+  overall        Int?
+  data           Json // ReportData, see src/lib/readiness/report.ts
+  createdAt      DateTime       @default(now())
+}
+
+// One panel question plus the student's answer and its evaluation.
+model DefenseTurn {
+  id          String         @id @default(cuid())
+  sessionId   String
+  session     DefenseSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  ord         Int
+  panelistId  String
+  kind        String // "main" | "followup"
+  category    String
+  question    String
+  basis       String // "quoted" | "inferred" | "missing"
+  sources     Int[] // DocumentChunk.ord values
+  assists     Json           @default("[]") // clarifications/hints given: {type, text}[]
+  answer      String?
+  answeredAt  DateTime?
+  evaluation  Json? // Evaluation, see src/lib/defense/rubric.ts
+  createdAt   DateTime       @default(now())
+
+  @@unique([sessionId, ord])
+}
+
+enum ProcessingStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+model Manuscript {
+  id           String           @id @default(cuid())
+  projectId    String
+  project      ResearchProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  storageKey   String           @unique // path relative to UPLOAD_DIR, never user-controlled
+  status       ProcessingStatus @default(PENDING)
+  stage        String? // human-readable progress step while PROCESSING
+  errorMessage String?
+  pageCount    Int?
+  charCount    Int?
+  lowText      Boolean          @default(false) // likely scanned / poor extraction
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @default(now()) @updatedAt
+  chunks       DocumentChunk[]
+  profile      ResearchProfile?
+  sessions     DefenseSession[]
+
+  @@index([projectId])
+}
+
+model DocumentChunk {
+  id           String     @id @default(cuid())
+  manuscriptId String
+  manuscript   Manuscript @relation(fields: [manuscriptId], references: [id], onDelete: Cascade)
+  ord          Int
+  page         Int? // null when the format has no reliable pages (DOCX)
+  heading      String?
+  text         String
+
+  @@unique([manuscriptId, ord])
+}
+
+model ResearchProfile {
+  id           String     @id @default(cuid())
+  manuscriptId String     @unique
+  manuscript   Manuscript @relation(fields: [manuscriptId], references: [id], onDelete: Cascade)
+  data         Json // ProfileData, see src/lib/manuscript/profile-schema.ts
+  userEdited   Boolean    @default(false)
+  confirmedAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Presentation {
+  id               String           @id @default(cuid())
+  projectId        String
+  project          ResearchProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  manuscriptId     String // manuscript it was checked against
+  slidesName       String?
+  slidesKey        String?          @unique
+  slides           Json             @default("[]") // {n, text}[]
+  audioKey         String?          @unique
+  audioMime        String?
+  audioConsentAt   DateTime? // explicit consent to store the recording
+  transcript       String?
+  transcriptSource String? // "live" (browser speech recognition) | "typed"
+  durationSec      Int?
+  targetMinutes    Int
+  status           ProcessingStatus @default(PENDING)
+  stage            String?
+  errorMessage     String?
+  analysis         Json? // PresentationAnalysis, see src/lib/presentation/analysis-schema.ts
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @default(now()) @updatedAt
+
+  @@index([projectId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  targetId  String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
