@@ -4,7 +4,7 @@ AI-powered research defense practice. Product spec: `GetPaneled_Product_Blueprin
 
 Legal: in-app [Privacy notice](src/app/privacy/page.tsx) and [Terms of use](src/app/terms/page.tsx) (`/privacy`, `/terms`),
 [third-party notices](THIRD_PARTY_NOTICES.md), and the [compliance audit](docs/compliance-audit.md) with its open items.
-Keep the privacy page in step with the code whenever data handling changes.
+Keep the privacy page in step with the code whenever data handling changes. Licensed under the [MIT License](LICENSE).
 
 ## Quick start (Windows)
 

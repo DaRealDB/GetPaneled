@@ -3,7 +3,7 @@
   "productName": "GetPaneled",
   "version": "0.1.0",
   "description": "AI-powered research defense practice",
-  "author": "GetPaneled",
+  "author": "DaRealDB",
   "private": true,
   "main": "main.mjs",
   "scripts": {
@@ -66,5 +66,7 @@
     "@embedded-postgres/darwin-arm64@16.15.0-beta.19": true,
     "@embedded-postgres/darwin-x64@16.15.0-beta.19": true,
     "@embedded-postgres/linux-x64@16.15.0-beta.19": true
-  }
+  },
+  "license": "MIT",
+  "repository": "https://github.com/DaRealDB/GetPaneled"
 }

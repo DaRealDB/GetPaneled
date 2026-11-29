@@ -45,5 +45,6 @@
       "@prisma/engines",
       "sharp"
     ]
-  }
+  },
+  "license": "MIT"
 }

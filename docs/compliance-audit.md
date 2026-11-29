@@ -17,7 +17,7 @@ any law.
 | Personal data | Manuscripts, which may contain research participants' personal and sometimes sensitive data; slide text; voice recordings (optional, with consent); transcripts; typed answers; scores; self-rated confidence. Web only: email, bcrypt password hash, hashed session tokens. IP address is used in memory for rate limiting and never stored. Action log with event types only. |
 | Third parties | Anthropic (Claude API or the user's Claude Code account). Browser speech services (Google or Microsoft) when live dictation is used in Chrome or Edge, web only. GitHub (distribution). No analytics, ads, email, payments or auth providers. |
 | Marketing and communications | None. |
-| Existing legal documents (before this audit) | None: no privacy notice, terms, license or third-party notices. |
+| Existing legal documents (before this audit) | None: no privacy notice, terms, license or third-party notices. (All four now exist.) |
 
 ## 2. Privacy notice: added
 
@@ -141,15 +141,14 @@ would be needed for a public web deployment and must then follow anti-spam rules
   inside the installer. The Mac and Linux library sets have not been inventoried yet.
 - Fonts (Geist, Fraunces) are SIL OFL 1.1, which permits embedding. The app icon and panelist personas are original.
 - "Claude" and "Anthropic" are used descriptively, with a non-affiliation statement in the notices.
-- **No LICENSE file exists**, so by default the source is "all rights reserved" even in a public repository. The owner
-  must choose (see open items).
+- The source is licensed under the **MIT License** (`LICENSE`, added November 30, 2026).
 - No trademark search has been done for the name "GetPaneled".
 
 ## Open items: owner decisions and legal review
 
 | # | Item | Why it matters | Who |
 |---|---|---|---|
-| 1 | **Choose a license** (for example MIT, Apache-2.0, AGPL-3.0, or proprietary/source-available) | Without one, others can't legally reuse or contribute, and the terms page defers to it | Owner |
+| 1 | ~~Choose a license~~ **Done: MIT** | Others may reuse and contribute under MIT | Owner |
 | 2 | **Private contact channel** for privacy and legal requests | Public issues are the only contact; privacy requests shouldn't need to be public | Owner |
 | 3 | **Claude Code (subscription) option in a distributed app** | Anthropic's consumer terms may not allow third-party apps to drive a personal Claude subscription. The API key is already the recommended option; consider removing the CLI option from public builds | Owner + check Anthropic's terms |
 | 4 | **Minors** | Data Privacy Act rules on minors' consent, and Anthropic's minimum-age rules for products used by minors | Lawyer |

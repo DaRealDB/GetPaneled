@@ -57,7 +57,7 @@ export default function TermsPage() {
 
       <h2>The software</h2>
       <ul>
-        <li>The source code is published at <a href={REPO_URL} target="_blank" rel="noreferrer">{REPO_URL.replace("https://", "")}</a>. Your rights to copy, modify or redistribute it are set by the license file in that repository, if there is one. These terms don’t grant any extra rights.</li>
+        <li>The source code is published at <a href={REPO_URL} target="_blank" rel="noreferrer">{REPO_URL.replace("https://", "")}</a>. The source code is licensed under the MIT License (see the LICENSE file), which lets you use, copy, modify and redistribute it. These terms cover using the app; the MIT License governs the code.</li>
         <li>The app includes open-source components under their own licenses. See <code>THIRD_PARTY_NOTICES.md</code> in the repository.</li>
         <li>Desktop installers aren’t code-signed, so Windows and macOS warn on first launch. Download them only from the repository’s Releases page.</li>
       </ul>
