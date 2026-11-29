@@ -71,9 +71,9 @@ jobs:
           generate_release_notes: true
           body: |
             ## Download
-            - **Windows:** `GetPaneled-Setup-*.exe`. Windows may show "Windows protected your PC": click **More info → Run anyway**.
-            - **Mac (Apple Silicon):** `GetPaneled-*.dmg`. Drag it to Applications. If macOS says it can't be opened, go to **System Settings → Privacy & Security** and click **Open Anyway**.
-            - **Linux:** `GetPaneled-*.AppImage`. Make it executable, then run it.
+            - **Windows:** `GetPaneled-Setup.exe`. Windows may show "Windows protected your PC": click **More info → Run anyway**.
+            - **Mac (Apple Silicon):** `GetPaneled-mac-arm64.dmg`. Drag it to Applications. If macOS says it can't be opened, go to **System Settings → Privacy & Security** and click **Open Anyway**.
+            - **Linux:** `GetPaneled-linux-x64.AppImage`. Make it executable, then run it.
 
             To check a download wasn't tampered with, compare its SHA-256 with `SHA256SUMS.txt` (Windows: `certutil -hashfile <file> SHA256`).
 

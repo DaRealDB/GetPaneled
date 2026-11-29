@@ -1,5 +1,17 @@
 # GetPaneled
 
+## Download
+
+| Windows | Mac (Apple Silicon) | Linux |
+|---|---|---|
+| [**Download for Windows**](https://github.com/DaRealDB/GetPaneled/releases/latest/download/GetPaneled-Setup.exe) | [**Download for Mac**](https://github.com/DaRealDB/GetPaneled/releases/latest/download/GetPaneled-mac-arm64.dmg) | [**Download for Linux**](https://github.com/DaRealDB/GetPaneled/releases/latest/download/GetPaneled-linux-x64.AppImage) |
+
+These links always fetch the newest release. The installers aren't code-signed:
+- **Windows:** if you see "Windows protected your PC", click **More info → Run anyway**.
+- **Mac:** if macOS won't open it, go to **System Settings → Privacy & Security → Open Anyway**.
+
+All versions and checksums are on the [Releases page](https://github.com/DaRealDB/GetPaneled/releases).
+
 AI-powered research defense practice. Product spec: `GetPaneled_Product_Blueprint_and_Claude_Code_Prompt.md`.
 
 Legal: in-app [Privacy notice](src/app/privacy/page.tsx) and [Terms of use](src/app/terms/page.tsx) (`/privacy`, `/terms`),

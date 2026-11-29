@@ -35,7 +35,7 @@
     },
     "win": {
       "target": "nsis",
-      "artifactName": "GetPaneled-Setup-${version}.${ext}"
+      "artifactName": "GetPaneled-Setup.${ext}"
     },
     "nsis": {
       "oneClick": true,
@@ -50,13 +50,15 @@
       "identity": "-",
       "extendInfo": {
         "NSMicrophoneUsageDescription": "GetPaneled records your practice presentation when you ask it to."
-      }
+      },
+      "artifactName": "GetPaneled-mac-arm64.${ext}"
     },
     "linux": {
       "target": [
         "AppImage"
       ],
-      "category": "Education"
+      "category": "Education",
+      "artifactName": "GetPaneled-linux-x64.${ext}"
     },
     "publish": null,
     "afterPack": "./after-pack.cjs"
