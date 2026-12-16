@@ -9,7 +9,8 @@
   "scripts": {
     "build:server": "node build-server.mjs",
     "start": "electron .",
-    "dist": "npm run build:server && electron-builder --publish never"
+    "dist": "npm run build:server && electron-builder --publish never",
+    "dist:dir": "npm run build:server && electron-builder --dir --publish never"
   },
   "dependencies": {
     "embedded-postgres": "16.15.0-beta.19",
@@ -26,6 +27,7 @@
     "files": [
       "main.mjs",
       "migrate.mjs",
+      "vault.mjs",
       "loading.html",
       "package.json",
       "node_modules/**"
