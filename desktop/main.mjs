@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import EmbeddedPostgres from "embedded-postgres";
 import pg from "pg";
-import { migrate } from "./migrate.mjs";
+import { ensureUtf8, migrate } from "./migrate.mjs";
 import { createVault, migrateLegacyKey } from "./vault.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -50,12 +50,18 @@ async function startDatabase() {
   const dir = (dbDir = path.join(data, "postgres"));
   const password = secret("db-password");
   const port = await freePort();
-  db = new EmbeddedPostgres({ databaseDir: dir, user: "getpaneled", password, port, persistent: true, onLog: (m) => log("[pg]", m), onError: (m) => log("[pg:err]", m) });
+  db = new EmbeddedPostgres({ databaseDir: dir, user: "getpaneled", password, port, persistent: true, initdbFlags: ["--encoding=UTF8", "--locale=C"], onLog: (m) => log("[pg]", m), onError: (m) => log("[pg:err]", m) });
   const fresh = !existsSync(path.join(dir, "PG_VERSION"));
   if (fresh) { status("Setting up your local database (first run only)…"); await db.initialise(); }
   await db.start();
   if (fresh) await db.createDatabase("getpaneled");
-  const url = `postgresql://getpaneled:${password}@127.0.0.1:${port}/getpaneled`;
+  const urlFor = (name) => `postgresql://getpaneled:${password}@127.0.0.1:${port}/${name}`;
+  const url = urlFor("getpaneled");
+  const connect = async (name) => { const c = new pg.Client({ connectionString: urlFor(name) }); await c.connect(); return c; };
+  if (!fresh) {
+    status("Updating your local database…");
+    await ensureUtf8(connect, "getpaneled", path.join(serverDir, "prisma", "migrations"), log);
+  }
   const client = new pg.Client({ connectionString: url });
   await client.connect();
   try {
